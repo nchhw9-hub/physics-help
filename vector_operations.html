@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Vectors">
+  <meta name="theme-color" content="#f5f4f0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#2a2a28" media="(prefers-color-scheme: dark)">
+  <title>Vector Operations</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #ffffff; --bg2: #f5f4f0; --bg3: #eceae3;
+      --tx: #1a1a18; --tx2: #5f5e5a; --tx3: #9a9990;
+      --bd: rgba(0,0,0,0.15); --bd2: rgba(0,0,0,0.3);
+      --info-bg: #e6f1fb; --info-tx: #185fa5; --info-bd: #378add;
+      --success: #0f6e56; --r: 8px; --rl: 12px;
+      --cx: #C04828; --cy: #185fa5;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1e1e1c; --bg2: #2a2a28; --bg3: #333330;
+        --tx: #e8e6dc; --tx2: #9a9990; --tx3: #5f5e5a;
+        --bd: rgba(255,255,255,0.15); --bd2: rgba(255,255,255,0.3);
+        --info-bg: #0c447c33; --info-tx: #85b7eb; --info-bd: #378add;
+        --success: #5dcaa5; --cx: #F0997B; --cy: #85b7eb;
+      }
+    }
+
+    body { font-family: system-ui,-apple-system,sans-serif; background: var(--bg2); color: var(--tx); min-height: 100vh; display: flex; justify-content: center; padding: 1.5rem 1rem; }
+    #app { width: 100%; max-width: 780px; }
+    h1 { font-size: 18px; font-weight: 500; margin-bottom: 3px; }
+    .subtitle { font-size: 13px; color: var(--tx2); margin-bottom: 12px; }
+    .sr-only { position: absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
+
+    /* ── Toolbar ── */
+    .toolbar { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; align-items: center; }
+    button { font-size: 12px; padding: 5px 10px; cursor: pointer; border: 0.5px solid var(--bd2); border-radius: var(--r); background: transparent; color: var(--tx); transition: background 0.12s; }
+    button:hover { background: var(--bg3); }
+    button:active { transform: scale(0.97); }
+    select, input[type=text], input[type=number] { font-size: 12px; padding: 4px 7px; border: 0.5px solid var(--bd2); border-radius: var(--r); background: var(--bg); color: var(--tx); height: 28px; }
+    .mode-btn { font-size: 11px; padding: 3px 9px; border-radius: var(--r); border: 0.5px solid var(--bd2); background: transparent; color: var(--tx2); cursor: pointer; }
+    .mode-btn.active { background: var(--info-bg); color: var(--info-tx); border-color: var(--info-bd); }
+
+    /* ── Toggle ── */
+    .toggle-wrap { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--tx2); cursor: pointer; user-select: none; }
+    .toggle-track { position: relative; width: 30px; height: 17px; background: var(--bd2); border-radius: 9px; transition: background 0.2s; flex-shrink: 0; }
+    .toggle-track.on { background: #378add; }
+    .toggle-thumb { position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; background: #fff; border-radius: 50%; transition: transform 0.2s; pointer-events: none; }
+    .toggle-track.on .toggle-thumb { transform: translateX(13px); }
+
+    /* ── Vector tabs ── */
+    #vec-tabs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+    .vec-tab { font-size: 12px; padding: 4px 10px; border-radius: var(--r); border: 0.5px solid var(--bd2); background: transparent; color: var(--tx2); cursor: pointer; display: flex; align-items: center; gap: 5px; transition: background 0.12s; }
+    .vec-tab:hover { background: var(--bg3); }
+    .vec-tab.active { border-width: 1.5px; font-weight: 500; }
+    .vec-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .tab-x { font-size: 10px; color: var(--tx3); margin-left: 2px; }
+    .tab-x:hover { color: var(--tx); }
+
+    /* ── Canvas ── */
+    #canvas-wrap { border: 0.5px solid var(--bd2); border-radius: var(--rl); background: var(--bg); overflow: hidden; }
+    #vec-canvas { display: block; cursor: crosshair; width: 100%; height: 460px; }
+    #hint { font-size: 12px; color: var(--tx3); padding: 4px 0 8px; }
+
+    /* ── Panel ── */
+    .panel { background: var(--bg); border-radius: var(--r); border: 0.5px solid var(--bd); padding: 10px 12px; margin-top: 8px; font-size: 13px; }
+    .panel h3 { font-size: 13px; font-weight: 500; margin-bottom: 8px; }
+
+    .vec-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 0.5px solid var(--bd); flex-wrap: wrap; }
+    .vec-header label { font-size: 12px; color: var(--tx2); }
+    .vec-header input[type=text] { width: 70px; }
+
+    /* ── Component display ── */
+    .comp-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .comp-box { flex: 1; min-width: 120px; background: var(--bg2); border-radius: var(--r); padding: 7px 10px; font-size: 12px; }
+    .comp-box .lbl { font-size: 11px; color: var(--tx3); margin-bottom: 3px; }
+    .comp-box .val { font-weight: 600; font-size: 14px; }
+    .comp-box .val.cx { color: var(--cx); }
+    .comp-box .val.cy { color: var(--cy); }
+    .comp-box .val.cg { color: var(--success); }
+
+    /* ── Edit row ── */
+    .edit-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+    .edit-row label { font-size: 12px; color: var(--tx2); }
+    .edit-row input[type=number] { width: 64px; }
+    .edit-row .apply-btn { font-size: 11px; padding: 3px 9px; background: var(--info-bg); color: var(--info-tx); border-color: var(--info-bd); }
+
+    /* ── Operations section ── */
+    .ops-section { border-top: 0.5px solid var(--bd); margin-top: 10px; padding-top: 10px; }
+    .ops-section h3 { font-size: 13px; font-weight: 500; margin-bottom: 8px; }
+    .ops-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media (max-width: 500px) { .ops-grid { grid-template-columns: 1fr; } }
+    .op-card { background: var(--bg2); border-radius: var(--r); padding: 9px 11px; font-size: 12px; }
+    .op-card .op-title { font-size: 11px; font-weight: 600; color: var(--tx3); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .op-card .op-expr { font-size: 13px; color: var(--tx); margin-bottom: 3px; }
+    .op-card .op-result { font-weight: 700; font-size: 14px; color: var(--success); }
+    .op-card .op-formula { font-size: 11px; color: var(--tx3); margin-top: 4px; }
+    .op-card .op-vec-select { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; flex-wrap: wrap; }
+    .op-card select { font-size: 11px; padding: 2px 5px; height: 24px; }
+
+    /* ── Resultant banner ── */
+    .resultant-bar { display: flex; gap: 12px; flex-wrap: wrap; padding: 8px 12px; background: var(--bg2); border-radius: var(--r); margin-top: 8px; font-size: 12px; align-items: center; }
+    .resultant-bar .rb-label { font-size: 11px; font-weight: 600; color: var(--tx3); text-transform: uppercase; letter-spacing: 0.4px; }
+    .resultant-bar .rb-val { font-weight: 600; color: var(--tx); }
+    .resultant-bar .rb-cx { color: var(--cx); font-weight: 600; }
+    .resultant-bar .rb-cy { color: var(--cy); font-weight: 600; }
+
+    /* ── Formula hint ── */
+    .formula-line { margin-top: 8px; padding: 8px 12px; background: #EEF4FF; border-left: 3px solid #378add; border-radius: 6px; font-size: 12px; color: #185fa5; line-height: 1.6; }
+    @media (prefers-color-scheme: dark) { .formula-line { background: #0c2a4a; color: #85b7eb; } }
+
+    /* ── Legend ── */
+    .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--tx2); }
+    .legend-dot { width: 22px; height: 3px; border-radius: 2px; }
+    .legend-dashed { width: 22px; height: 0; border-top: 2px dashed; }
+    .del-vec-btn { margin-left: auto; font-size: 11px; color: #E24B4A; border-color: #E24B4A44; }
+    .del-vec-btn:hover { background: #E24B4A18; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <h1>Vector Operations</h1>
+  <p class="subtitle">Physics 1 &mdash; interactive 2-D vector addition, subtraction, dot product, cross product &amp; more.</p>
+  <h2 class="sr-only">Interactive 2-D vector operations tool for introductory physics</h2>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <button class="mode-btn active" id="btn-draw" onclick="setMode('draw')">✏️ Draw vector</button>
+    <button class="mode-btn" id="btn-move" onclick="setMode('move')">✥ Move origin</button>
+    <label class="toggle-wrap" onclick="toggleComponents()">
+      <div class="toggle-track on" id="comp-toggle"><div class="toggle-thumb"></div></div>
+      <span>Show components</span>
+    </label>
+    <label class="toggle-wrap" onclick="toggleResultant()">
+      <div class="toggle-track on" id="res-toggle"><div class="toggle-thumb"></div></div>
+      <span>Show resultant</span>
+    </label>
+    <label class="toggle-wrap" onclick="toggleHeadTail()">
+      <div class="toggle-track" id="ht-toggle"><div class="toggle-thumb"></div></div>
+      <span>Head-to-tail</span>
+    </label>
+    <button onclick="resetView()">Reset view</button>
+  </div>
+
+  <!-- Vector tabs -->
+  <div id="vec-tabs"></div>
+
+  <!-- Canvas -->
+  <div id="canvas-wrap">
+    <canvas id="vec-canvas"></canvas>
+  </div>
+  <div id="hint">Click &amp; drag anywhere on the canvas to draw a new vector.</div>
+
+  <!-- Selected vector panel -->
+  <div class="panel" id="vec-panel">
+    <div class="vec-header">
+      <label>Label:</label>
+      <input type="text" id="vec-label-input" placeholder="A" oninput="renameSelected(this.value)" maxlength="4">
+      <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;flex:1">
+        <label style="margin-left:8px">Magnitude:</label>
+        <input type="number" id="edit-mag" min="0" step="1" style="width:70px" placeholder="mag">
+        <label>Angle (°):</label>
+        <input type="number" id="edit-angle" step="1" placeholder="θ">
+        <button class="apply-btn mode-btn" onclick="applyEdit()">Apply</button>
+      </div>
+      <button class="del-vec-btn" onclick="deleteSelected()">Delete</button>
+    </div>
+
+    <div class="comp-row" id="comp-row">
+      <div class="comp-box">
+        <div class="lbl">Magnitude |<b id="lbl-mag-name">A</b>|</div>
+        <div class="val cg" id="disp-mag">—</div>
+      </div>
+      <div class="comp-box">
+        <div class="lbl">Angle θ (from +x, CCW)</div>
+        <div class="val" id="disp-ang">—</div>
+      </div>
+      <div class="comp-box">
+        <div class="lbl"><b id="lbl-x-name">A</b><sub>x</sub> = |<b>A</b>| cos θ</div>
+        <div class="val cx" id="disp-ax">—</div>
+      </div>
+      <div class="comp-box">
+        <div class="lbl"><b id="lbl-y-name">A</b><sub>y</sub> = |<b>A</b>| sin θ</div>
+        <div class="val cy" id="disp-ay">—</div>
+      </div>
+    </div>
+
+    <div class="formula-line" id="unit-vec-line">
+      Select or draw a vector to see its unit-vector notation.
+    </div>
+
+    <!-- Operations -->
+    <div class="ops-section">
+      <h3>Vector Operations</h3>
+      <div class="ops-grid">
+
+        <!-- Dot product -->
+        <div class="op-card" id="op-dot">
+          <div class="op-title">Dot Product  A · B</div>
+          <div class="op-vec-select">
+            <select id="dot-a"></select>
+            <span style="color:var(--tx3)">·</span>
+            <select id="dot-b"></select>
+            <button onclick="computeDot()" style="font-size:11px;padding:2px 7px">=</button>
+          </div>
+          <div class="op-result" id="dot-result">—</div>
+          <div class="op-formula">A·B = |A||B|cosθ = AₓBₓ + AᵧBᵧ</div>
+        </div>
+
+        <!-- Cross product magnitude -->
+        <div class="op-card" id="op-cross">
+          <div class="op-title">Cross Product  |A × B|</div>
+          <div class="op-vec-select">
+            <select id="cross-a"></select>
+            <span style="color:var(--tx3)">×</span>
+            <select id="cross-b"></select>
+            <button onclick="computeCross()" style="font-size:11px;padding:2px 7px">=</button>
+          </div>
+          <div class="op-result" id="cross-result">—</div>
+          <div class="op-formula">|A×B| = |A||B|sinθ &nbsp;(z-component: AₓBᵧ − AᵧBₓ)</div>
+        </div>
+
+        <!-- Scalar multiplication -->
+        <div class="op-card" id="op-scalar">
+          <div class="op-title">Scalar Multiplication  c · A</div>
+          <div class="op-vec-select">
+            <input type="number" id="scalar-c" value="2" step="0.1" style="width:50px;height:24px;font-size:11px;padding:2px 5px">
+            <span style="color:var(--tx3)">×</span>
+            <select id="scalar-a"></select>
+            <button onclick="computeScalar()" style="font-size:11px;padding:2px 7px">=</button>
+          </div>
+          <div class="op-result" id="scalar-result">—</div>
+          <div class="op-formula">c·A = (cAₓ) î + (cAᵧ) ĵ</div>
+        </div>
+
+        <!-- Angle between -->
+        <div class="op-card" id="op-angle">
+          <div class="op-title">Angle Between Vectors</div>
+          <div class="op-vec-select">
+            <select id="ang-a"></select>
+            <span style="color:var(--tx3)">∠</span>
+            <select id="ang-b"></select>
+            <button onclick="computeAngle()" style="font-size:11px;padding:2px 7px">=</button>
+          </div>
+          <div class="op-result" id="ang-result">—</div>
+          <div class="op-formula">cosθ = (A·B) / (|A||B|)</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Resultant -->
+    <div class="resultant-bar" id="resultant-bar">
+      <span class="rb-label">Resultant R&nbsp;=&nbsp;ΣA</span>
+      <span>|<b>R</b>| = <span class="rb-val" id="r-mag">—</span></span>
+      <span>θ = <span class="rb-val" id="r-ang">—</span></span>
+      <span class="rb-cx">Rₓ = <span id="r-x">—</span></span>
+      <span class="rb-cy">Rᵧ = <span id="r-y">—</span></span>
+      <span style="font-size:12px;color:var(--tx3)" id="r-unitvec">—</span>
+    </div>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#378ADD"></div>Vector A</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#1D9E75"></div>Vector B</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#7F77DD"></div>Vector C</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#E24B4A"></div>Vector D</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#BA7517"></div>Vector E+</div>
+    <div class="legend-dashed" style="border-color:var(--cx)"></div><span style="font-size:11px;color:var(--cx)">x-component</span>
+    <div class="legend-dashed" style="border-color:var(--cy)" style="margin-left:4px"></div><span style="font-size:11px;color:var(--cy)">y-component</span>
+    <div class="legend-dot" style="width:22px;height:3px;border-radius:2px;background:#888;border-top:3px dashed #aaa;background:transparent;border:none;border-top:2px dotted #aaa"></div><span style="font-size:11px;color:#aaa">Resultant</span>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   Constants & palette
+═══════════════════════════════════════════════════ */
+const VEC_COLORS = ['#378ADD','#1D9E75','#7F77DD','#E24B4A','#BA7517','#D4537E','#5DCAA5','#888780'];
+const CANVAS_H   = 460;
+const SCALE      = 2.5;   // px per "unit" — used to convert draw-pixels to displayed magnitude
+const MIN_PX     = 12;    // minimum drag distance to register a vector
+
+let vectors    = [];
+let selectedId = null;
+let nextId     = 1;
+let nextLabel  = 0;       // cycles A→H
+const LABELS   = ['A','B','C','D','E','F','G','H','I','J'];
+
+let mode           = 'draw';
+let showComponents = true;
+let showResultant  = true;
+let headToTail     = false;
+
+let drawing   = null;   // {x1,y1,x2,y2}
+let moveStart = null;   // { px, py, ox, oy } for panning origin
+
+let CW = 0;
+let originX, originY; // canvas coordinate of (0,0) of the physics coord system
+
+const canvas = document.getElementById('vec-canvas');
+const ctx    = canvas.getContext('2d');
+
+function isDark() { return window.matchMedia('(prefers-color-scheme: dark)').matches; }
+function CX() { return isDark() ? '#F0997B' : '#C04828'; }
+function CY() { return isDark() ? '#85b7eb' : '#185fa5'; }
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function resetOrigin() {
+  originX = Math.round(CW / 2);
+  originY = Math.round(CANVAS_H / 2);
+}
+
+/* ── coordinate helpers ────────────────────────── */
+// physics coords (right=+x, up=+y) → canvas pixel
+function toCanvas(px, py) { return { x: originX + px, y: originY - py }; }
+// canvas pixel → physics coords
+function toPhys(cx, cy)   { return { x: cx - originX, y: originY - cy }; }
+
+/* ═══════════════════════════════════════════════════
+   Canvas resize
+═══════════════════════════════════════════════════ */
+function resizeCanvas() {
+  CW = canvas.offsetWidth || 720;
+  canvas.width  = CW * devicePixelRatio;
+  canvas.height = CANVAS_H * devicePixelRatio;
+  ctx.scale(devicePixelRatio, devicePixelRatio);
+  if (!originX) resetOrigin();
+  render(); updatePanel();
+}
+window.addEventListener('resize', resizeCanvas);
+
+/* ═══════════════════════════════════════════════════
+   Vector CRUD
+═══════════════════════════════════════════════════ */
+function addVector(x1c, y1c, x2c, y2c) {
+  // Convert canvas endpoints to physics world
+  const p1 = toPhys(x1c, y1c);
+  const p2 = toPhys(x2c, y2c);
+  const dx = p2.x - p1.x, dy = p2.y - p1.y;
+  const mag = Math.hypot(dx, dy) / SCALE;
+  const angle = Math.round(Math.atan2(dy, dx) * 180 / Math.PI);
+  const colorIdx = vectors.length % VEC_COLORS.length;
+  const label = LABELS[nextLabel % LABELS.length];
+  nextLabel++;
+  // store tail position in physics units
+  const vec = {
+    id: nextId++, label, colorIdx,
+    tx: p1.x / SCALE, ty: p1.y / SCALE,   // tail, physics units
+    mag: parseFloat(mag.toFixed(2)),
+    angle                                   // degrees, CCW from +x
+  };
+  vectors.push(vec);
+  selectedId = vec.id;
+  renderTabs(); updatePanel(); render();
+}
+
+function getSelected() { return vectors.find(v => v.id === selectedId) || null; }
+
+function selectVec(id) { selectedId = id; renderTabs(); updatePanel(); render(); }
+
+function deleteSelected() {
+  if (vectors.length === 0) return;
+  vectors = vectors.filter(v => v.id !== selectedId);
+  selectedId = vectors.length ? vectors[vectors.length - 1].id : null;
+  renderTabs(); updatePanel(); render();
+}
+
+function renameSelected(val) {
+  const v = getSelected(); if (!v) return;
+  v.label = val.trim() || v.label;
+  renderTabs(); render(); updatePanel();
+}
+
+/* ── head-to-tail layout ── */
+function computeHTTails() {
+  if (!headToTail || vectors.length === 0) return;
+  let cx = 0, cy = 0;
+  vectors.forEach(v => {
+    v.tx = cx; v.ty = cy;
+    const rad = v.angle * Math.PI / 180;
+    cx += v.mag * Math.cos(rad);
+    cy += v.mag * Math.sin(rad);
+  });
+}
+
+/* ═══════════════════════════════════════════════════
+   Tabs
+═══════════════════════════════════════════════════ */
+function renderTabs() {
+  const el = document.getElementById('vec-tabs');
+  el.innerHTML = vectors.map(v => {
+    const c = VEC_COLORS[v.colorIdx];
+    const active = v.id === selectedId;
+    return `<div class="vec-tab${active ? ' active' : ''}" style="${active ? `border-color:${c};color:${c}` : ''}" onclick="selectVec(${v.id})">
+      <span class="vec-dot" style="background:${c}"></span>${esc(v.label)}
+      <span class="tab-x" onclick="event.stopPropagation();(function(){selectedId=${v.id};deleteSelected()})()">✕</span>
+    </div>`;
+  }).join('') + `<button style="font-size:11px;padding:3px 9px" onclick="addDefaultVector()">+ Add</button>`;
+
+  // sync label input
+  const sel = getSelected();
+  if (sel) {
+    document.getElementById('vec-label-input').value = sel.label;
+    document.getElementById('edit-mag').value   = sel.mag;
+    document.getElementById('edit-angle').value = sel.angle;
+  }
+}
+
+function addDefaultVector() {
+  // place a default vector from origin pointing right
+  const cx1 = originX, cy1 = originY;
+  const cx2 = originX + 80, cy2 = originY;
+  addVector(cx1, cy1, cx2, cy2);
+}
+
+/* ═══════════════════════════════════════════════════
+   Panel update
+═══════════════════════════════════════════════════ */
+function fmt(n, dec = 2) {
+  if (!isFinite(n)) return '—';
+  return parseFloat(n.toFixed(dec)).toString();
+}
+
+function updatePanel() {
+  const v = getSelected();
+  updateOperationSelects();
+  updateResultant();
+  if (!v) {
+    ['disp-mag','disp-ang','disp-ax','disp-ay'].forEach(id => document.getElementById(id).textContent = '—');
+    document.getElementById('unit-vec-line').textContent = 'Select or draw a vector to see its unit-vector notation.';
+    return;
+  }
+  const rad = v.angle * Math.PI / 180;
+  const ax  = v.mag * Math.cos(rad);
+  const ay  = v.mag * Math.sin(rad);
+  const lbl = v.label;
+
+  document.getElementById('lbl-mag-name').textContent = lbl;
+  document.getElementById('lbl-x-name').textContent   = lbl;
+  document.getElementById('lbl-y-name').textContent   = lbl;
+
+  document.getElementById('disp-mag').textContent = fmt(v.mag) + ' units';
+  document.getElementById('disp-ang').textContent = fmt(v.angle, 1) + '°';
+  document.getElementById('disp-ax').textContent  = fmt(ax) + ' units';
+  document.getElementById('disp-ay').textContent  = fmt(ay) + ' units';
+
+  const axS = fmt(ax), ayS = fmt(ay);
+  document.getElementById('unit-vec-line').innerHTML =
+    `<b>${esc(lbl)}</b> = ${axS} <b>î</b> + ${ayS} <b>ĵ</b>
+     &emsp;|&emsp; |<b>${esc(lbl)}</b>| = √(${fmt(ax)}² + ${fmt(ay)}²) = <b>${fmt(v.mag)}</b> units
+     &emsp;|&emsp; θ = atan2(${fmt(ay)}, ${fmt(ax)}) = <b>${fmt(v.angle, 1)}°</b>`;
+
+  document.getElementById('edit-mag').value   = v.mag;
+  document.getElementById('edit-angle').value = v.angle;
+}
+
+function applyEdit() {
+  const v = getSelected(); if (!v) return;
+  const mag   = parseFloat(document.getElementById('edit-mag').value);
+  const angle = parseFloat(document.getElementById('edit-angle').value);
+  if (!isNaN(mag)   && mag >= 0) v.mag   = mag;
+  if (!isNaN(angle))             v.angle = angle;
+  render(); updatePanel();
+}
+
+/* ═══════════════════════════════════════════════════
+   Operations
+═══════════════════════════════════════════════════ */
+function populateSelect(id) {
+  const sel = document.getElementById(id);
+  const prev = sel.value;
+  sel.innerHTML = vectors.map(v => `<option value="${v.id}">${esc(v.label)}</option>`).join('');
+  if (vectors.find(v => String(v.id) === prev)) sel.value = prev;
+}
+
+function updateOperationSelects() {
+  ['dot-a','dot-b','cross-a','cross-b','scalar-a','ang-a','ang-b'].forEach(populateSelect);
+}
+
+function getVecById(id) { return vectors.find(v => v.id === parseInt(id)); }
+function components(v)  { const r = v.angle*Math.PI/180; return { x: v.mag*Math.cos(r), y: v.mag*Math.sin(r) }; }
+
+function computeDot() {
+  const a = getVecById(document.getElementById('dot-a').value);
+  const b = getVecById(document.getElementById('dot-b').value);
+  if (!a || !b) return;
+  const ca = components(a), cb = components(b);
+  const dot = ca.x*cb.x + ca.y*cb.y;
+  document.getElementById('dot-result').textContent =
+    `${esc(a.label)}·${esc(b.label)} = ${fmt(dot)} units²`;
+}
+
+function computeCross() {
+  const a = getVecById(document.getElementById('cross-a').value);
+  const b = getVecById(document.getElementById('cross-b').value);
+  if (!a || !b) return;
+  const ca = components(a), cb = components(b);
+  const z = ca.x*cb.y - ca.y*cb.x;
+  document.getElementById('cross-result').textContent =
+    `|${esc(a.label)}×${esc(b.label)}| = ${fmt(Math.abs(z))} units²  (ẑ-comp: ${fmt(z)})`;
+}
+
+function computeScalar() {
+  const c = parseFloat(document.getElementById('scalar-c').value);
+  const a = getVecById(document.getElementById('scalar-a').value);
+  if (!a || isNaN(c)) return;
+  const ca = components(a);
+  const rx = c*ca.x, ry = c*ca.y;
+  const rmag = Math.hypot(rx, ry), rang = Math.atan2(ry, rx)*180/Math.PI;
+  document.getElementById('scalar-result').textContent =
+    `${c}${esc(a.label)} = ${fmt(rx)} î + ${fmt(ry)} ĵ  (|R|=${fmt(rmag)}, θ=${fmt(rang,1)}°)`;
+}
+
+function computeAngle() {
+  const a = getVecById(document.getElementById('ang-a').value);
+  const b = getVecById(document.getElementById('ang-b').value);
+  if (!a || !b) return;
+  const ca = components(a), cb = components(b);
+  const dot = ca.x*cb.x + ca.y*cb.y;
+  const cosT = dot / (a.mag * b.mag);
+  const theta = Math.acos(Math.max(-1, Math.min(1, cosT))) * 180 / Math.PI;
+  document.getElementById('ang-result').textContent =
+    `θ(${esc(a.label)},${esc(b.label)}) = ${fmt(theta,2)}°`;
+}
+
+function updateResultant() {
+  if (vectors.length === 0) {
+    ['r-mag','r-ang','r-x','r-y','r-unitvec'].forEach(id => document.getElementById(id).textContent = '—');
+    return;
+  }
+  let rx = 0, ry = 0;
+  vectors.forEach(v => { const c = components(v); rx += c.x; ry += c.y; });
+  const mag = Math.hypot(rx, ry);
+  const ang = Math.atan2(ry, rx) * 180 / Math.PI;
+  document.getElementById('r-mag').textContent    = fmt(mag) + ' units';
+  document.getElementById('r-ang').textContent    = fmt(ang, 1) + '°';
+  document.getElementById('r-x').textContent      = fmt(rx);
+  document.getElementById('r-y').textContent      = fmt(ry);
+  document.getElementById('r-unitvec').textContent = `R = ${fmt(rx)} î + ${fmt(ry)} ĵ`;
+}
+
+/* ═══════════════════════════════════════════════════
+   Drawing helpers
+═══════════════════════════════════════════════════ */
+function drawArrow(x1, y1, x2, y2, color, lw, dashed, alpha) {
+  const dx = x2-x1, dy = y2-y1, len = Math.hypot(dx, dy);
+  if (len < 3) return;
+  const ux = dx/len, uy = dy/len;
+  const hs = Math.max(6, lw * 3.5);
+  ctx.save();
+  ctx.globalAlpha = alpha ?? 1;
+  ctx.strokeStyle = color; ctx.fillStyle = color;
+  ctx.lineWidth = lw; ctx.lineCap = 'round';
+  if (dashed) ctx.setLineDash([5, 4]);
+  const sx = x2 - ux*hs, sy = y2 - uy*hs;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(sx, sy); ctx.stroke();
+  ctx.setLineDash([]);
+  const px = -uy*hs*0.5, py = ux*hs*0.5;
+  ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(sx+px, sy+py); ctx.lineTo(sx-px, sy-py); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function drawLabel(text, x, y, color, bold) {
+  ctx.save();
+  ctx.font = `${bold ? 600 : 400} 12px system-ui,sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const tw = ctx.measureText(text).width;
+  ctx.fillStyle = isDark() ? 'rgba(30,30,28,0.82)' : 'rgba(255,255,255,0.88)';
+  ctx.fillRect(x - tw/2 - 2, y - 8, tw + 4, 16);
+  ctx.fillStyle = color; ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+function drawRightAngle(cx, cy, signX, signY) {
+  const s = 7;
+  ctx.save();
+  ctx.strokeStyle = isDark() ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.25)';
+  ctx.lineWidth = 0.8; ctx.lineCap = 'square';
+  ctx.beginPath();
+  ctx.moveTo(cx + signX*s, cy);
+  ctx.lineTo(cx + signX*s, cy + signY*s);
+  ctx.lineTo(cx,           cy + signY*s);
+  ctx.stroke(); ctx.restore();
+}
+
+function drawComponents(tailCX, tailCY, vMag, vAngle, color) {
+  if (!showComponents) return;
+  const rad  = vAngle * Math.PI / 180;
+  const tipCX = tailCX + vMag * SCALE * Math.cos(rad);
+  const tipCY = tailCY - vMag * SCALE * Math.sin(rad);   // canvas y inverted
+
+  const fxPx = tipCX - tailCX;
+  const fyPy = tipCY - tailCY;  // signed canvas-y
+
+  const cx = CX(), cy = CY();
+  if (Math.abs(fxPx) > MIN_PX && Math.abs(fyPy) > MIN_PX) {
+    drawRightAngle(tipCX, tailCY, fxPx > 0 ? -1 : 1, fyPy > 0 ? -1 : 1);
+  }
+  if (Math.abs(fxPx) > MIN_PX) {
+    drawArrow(tailCX, tailCY, tipCX, tailCY, cx, 1.5, true, 0.85);
+    const labelY = fyPy > 0 ? tailCY - 14 : tailCY + 14;
+    drawLabel('Fx', tailCX + fxPx/2, labelY, cx, false);
+  }
+  if (Math.abs(fyPy) > MIN_PX) {
+    drawArrow(tipCX, tailCY, tipCX, tipCY, cy, 1.5, true, 0.85);
+    const labelX = fxPx >= 0 ? tipCX + 16 : tipCX - 16;
+    drawLabel('Fy', labelX, tailCY + fyPy/2, cy, false);
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   Main render
+═══════════════════════════════════════════════════ */
+function render() {
+  ctx.clearRect(0, 0, CW, CANVAS_H);
+  const dark = isDark();
+
+  /* Grid */
+  ctx.save();
+  ctx.strokeStyle = dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.07)';
+  ctx.lineWidth = 0.5;
+  const gstep = 40;
+  for (let x = originX % gstep; x < CW; x += gstep) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, CANVAS_H); ctx.stroke(); }
+  for (let y = originY % gstep; y < CANVAS_H; y += gstep) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(CW, y); ctx.stroke(); }
+  ctx.restore();
+
+  /* Axes */
+  ctx.save();
+  ctx.strokeStyle = dark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.3)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(0, originY); ctx.lineTo(CW, originY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(originX, 0); ctx.lineTo(originX, CANVAS_H); ctx.stroke();
+
+  /* Axis labels */
+  ctx.font = '11px system-ui,sans-serif';
+  ctx.fillStyle = dark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.35)';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.fillText('+x', Math.min(CW - 14, originX + CW/2 - 10), originY + 5);
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  ctx.fillText('+y', originX + 6, Math.max(14, originY - CANVAS_H/2 + 14));
+
+  /* Tick marks every 40 px = 16 units */
+  ctx.fillStyle = dark ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.2)';
+  ctx.font = '9px system-ui,sans-serif'; ctx.textAlign = 'center';
+  for (let x = originX + gstep; x < CW - 5; x += gstep) {
+    ctx.beginPath(); ctx.moveTo(x, originY-3); ctx.lineTo(x, originY+3); ctx.stroke();
+    ctx.fillText(fmt((x - originX) / SCALE, 0), x, originY + 8);
+  }
+  for (let x = originX - gstep; x > 5; x -= gstep) {
+    ctx.beginPath(); ctx.moveTo(x, originY-3); ctx.lineTo(x, originY+3); ctx.stroke();
+    ctx.fillText(fmt((x - originX) / SCALE, 0), x, originY + 8);
+  }
+  ctx.textAlign = 'right';
+  for (let y = originY - gstep; y > 5; y -= gstep) {
+    ctx.beginPath(); ctx.moveTo(originX-3, y); ctx.lineTo(originX+3, y); ctx.stroke();
+    ctx.fillText(fmt((originY - y) / SCALE, 0), originX - 6, y);
+  }
+  for (let y = originY + gstep; y < CANVAS_H - 5; y += gstep) {
+    ctx.beginPath(); ctx.moveTo(originX-3, y); ctx.lineTo(originX+3, y); ctx.stroke();
+    ctx.fillText(fmt((originY - y) / SCALE, 0), originX - 6, y);
+  }
+  ctx.restore();
+
+  /* Head-to-tail layout */
+  if (headToTail) computeHTTails();
+
+  /* Draw each vector */
+  vectors.forEach(v => {
+    const color  = VEC_COLORS[v.colorIdx];
+    const rad    = v.angle * Math.PI / 180;
+    const tailCX = originX + v.tx * SCALE;
+    const tailCY = originY - v.ty * SCALE;
+    const tipCX  = tailCX + v.mag * SCALE * Math.cos(rad);
+    const tipCY  = tailCY - v.mag * SCALE * Math.sin(rad);
+    const active = v.id === selectedId;
+
+    /* Glow ring for selected */
+    if (active) {
+      ctx.save();
+      ctx.strokeStyle = color; ctx.lineWidth = 7; ctx.globalAlpha = 0.18;
+      ctx.beginPath(); ctx.moveTo(tailCX, tailCY); ctx.lineTo(tipCX, tipCY); ctx.stroke();
+      ctx.restore();
+    }
+
+    drawComponents(tailCX, tailCY, v.mag, v.angle, color);
+    drawArrow(tailCX, tailCY, tipCX, tipCY, color, active ? 2.8 : 2, false, 1);
+
+    /* Tail dot */
+    ctx.save(); ctx.fillStyle = color; ctx.globalAlpha = 0.7;
+    ctx.beginPath(); ctx.arc(tailCX, tailCY, 3.5, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+
+    /* Label near tip */
+    const ux = (tipCX - tailCX) / (v.mag * SCALE || 1);
+    const uy = (tipCY - tailCY) / (v.mag * SCALE || 1);
+    drawLabel(v.label, tipCX + ux*18, tipCY + uy*18, color, true);
+  });
+
+  /* Resultant vector */
+  if (showResultant && vectors.length > 1) {
+    let rx = 0, ry = 0;
+    vectors.forEach(v => { const c = components(v); rx += c.x; ry += c.y; });
+    const rmag = Math.hypot(rx, ry);
+    if (rmag > 0.01) {
+      let tailCX = originX, tailCY = originY;
+      if (headToTail) {
+        // resultant goes from first tail to last tip
+        const first = vectors[0];
+        tailCX = originX + first.tx * SCALE;
+        tailCY = originY - first.ty * SCALE;
+      }
+      const tipCX = tailCX + rx * SCALE;
+      const tipCY = tailCY - ry * SCALE;
+      const rc = dark ? '#aaa' : '#555';
+
+      // dashed resultant line
+      ctx.save(); ctx.setLineDash([6,4]);
+      drawArrow(tailCX, tailCY, tipCX, tipCY, rc, 2.2, false, 0.9);
+      ctx.restore();
+      drawLabel('R', tipCX + 18, tipCY, rc, true);
+    }
+  }
+
+  /* Live drawing preview */
+  if (drawing) {
+    drawArrow(drawing.x1, drawing.y1, drawing.x2, drawing.y2,
+      isDark() ? '#aaa' : '#666', 2, false, 0.5);
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   Mouse / touch
+═══════════════════════════════════════════════════ */
+function getPos(e) {
+  const r = canvas.getBoundingClientRect();
+  const sx = CW / r.width, sy = CANVAS_H / r.height;
+  if (e.touches) return { x: (e.touches[0].clientX - r.left)*sx, y: (e.touches[0].clientY - r.top)*sy };
+  return { x: (e.clientX - r.left)*sx, y: (e.clientY - r.top)*sy };
+}
+
+function hitVecTail(p) {
+  for (let i = vectors.length-1; i >= 0; i--) {
+    const v = vectors[i];
+    const tailCX = originX + v.tx * SCALE;
+    const tailCY = originY - v.ty * SCALE;
+    if (Math.hypot(p.x - tailCX, p.y - tailCY) < 12) return v;
+  }
+  return null;
+}
+
+canvas.addEventListener('mousedown',  onDown);
+canvas.addEventListener('mousemove',  onMove);
+canvas.addEventListener('mouseup',    onUp);
+canvas.addEventListener('touchstart', e => { e.preventDefault(); onDown(e); }, { passive: false });
+canvas.addEventListener('touchmove',  e => { e.preventDefault(); onMove(e); }, { passive: false });
+canvas.addEventListener('touchend',   e => { e.preventDefault(); onUp(e);   }, { passive: false });
+
+function onDown(e) {
+  const p = getPos(e);
+  if (mode === 'move') {
+    moveStart = { px: p.x, py: p.y, ox: originX, oy: originY };
+    canvas.style.cursor = 'grabbing';
+    return;
+  }
+  // draw mode — start new vector
+  drawing = { x1: p.x, y1: p.y, x2: p.x, y2: p.y };
+}
+
+function onMove(e) {
+  const p = getPos(e);
+  if (mode === 'move' && moveStart) {
+    originX = moveStart.ox + (p.x - moveStart.px);
+    originY = moveStart.oy + (p.y - moveStart.py);
+    render(); updatePanel();
+    return;
+  }
+  if (drawing) { drawing.x2 = p.x; drawing.y2 = p.y; render(); }
+}
+
+function onUp(e) {
+  if (mode === 'move') {
+    moveStart = null;
+    canvas.style.cursor = 'grab';
+    return;
+  }
+  if (!drawing) return;
+  const dist = Math.hypot(drawing.x2 - drawing.x1, drawing.y2 - drawing.y1);
+  if (dist > MIN_PX) addVector(drawing.x1, drawing.y1, drawing.x2, drawing.y2);
+  drawing = null; render();
+}
+
+/* ═══════════════════════════════════════════════════
+   Controls
+═══════════════════════════════════════════════════ */
+function setMode(m) {
+  mode = m;
+  document.getElementById('btn-draw').classList.toggle('active', m === 'draw');
+  document.getElementById('btn-move').classList.toggle('active', m === 'move');
+  canvas.style.cursor = m === 'move' ? 'grab' : 'crosshair';
+  document.getElementById('hint').textContent = m === 'move'
+    ? 'Drag anywhere to pan the coordinate axes origin.'
+    : 'Click & drag anywhere on the canvas to draw a new vector.';
+}
+
+function toggleComponents() {
+  showComponents = !showComponents;
+  document.getElementById('comp-toggle').classList.toggle('on', showComponents);
+  render();
+}
+
+function toggleResultant() {
+  showResultant = !showResultant;
+  document.getElementById('res-toggle').classList.toggle('on', showResultant);
+  render();
+}
+
+function toggleHeadTail() {
+  headToTail = !headToTail;
+  document.getElementById('ht-toggle').classList.toggle('on', headToTail);
+  render(); updatePanel();
+}
+
+function resetView() {
+  resetOrigin(); render(); updatePanel();
+}
+
+/* ═══════════════════════════════════════════════════
+   Init — add two default vectors
+═══════════════════════════════════════════════════ */
+window.addEventListener('load', () => {
+  resizeCanvas();
+  renderTabs();
+  updatePanel();
+});
+</script>
+</body>
+</html>

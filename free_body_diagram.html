@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Free Body">
+  <meta name="theme-color" content="#f5f4f0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#2a2a28" media="(prefers-color-scheme: dark)">
+  <title>Free Body Diagram Builder</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #ffffff; --bg2: #f5f4f0; --bg3: #eceae3;
+      --tx: #1a1a18; --tx2: #5f5e5a; --tx3: #9a9990;
+      --bd: rgba(0,0,0,0.15); --bd2: rgba(0,0,0,0.3);
+      --info-bg: #e6f1fb; --info-tx: #185fa5; --info-bd: #378add;
+      --success: #0f6e56; --r: 8px; --rl: 12px;
+      --cx: #C04828; --cy: #185fa5;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1e1e1c; --bg2: #2a2a28; --bg3: #333330;
+        --tx: #e8e6dc; --tx2: #9a9990; --tx3: #5f5e5a;
+        --bd: rgba(255,255,255,0.15); --bd2: rgba(255,255,255,0.3);
+        --info-bg: #0c447c33; --info-tx: #85b7eb; --info-bd: #378add;
+        --success: #5dcaa5;
+        --cx: #F0997B; --cy: #85b7eb;
+      }
+    }
+    body { font-family: system-ui,-apple-system,sans-serif; background: var(--bg2); color: var(--tx); min-height: 100vh; display: flex; justify-content: center; padding: 1.5rem 1rem; }
+    #app { width: 100%; max-width: 720px; }
+    h1 { font-size: 18px; font-weight: 500; margin-bottom: 3px; }
+    .subtitle { font-size: 13px; color: var(--tx2); margin-bottom: 12px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; align-items: center; }
+    button { font-size: 12px; padding: 5px 10px; cursor: pointer; border: 0.5px solid var(--bd2); border-radius: var(--r); background: transparent; color: var(--tx); transition: background 0.12s; }
+    button:hover { background: var(--bg3); }
+    button:active { transform: scale(0.97); }
+    select, input[type=text], input[type=number] { font-size: 12px; padding: 4px 7px; border: 0.5px solid var(--bd2); border-radius: var(--r); background: var(--bg); color: var(--tx); height: 28px; }
+    .mode-btn { font-size: 11px; padding: 3px 9px; border-radius: var(--r); border: 0.5px solid var(--bd2); background: transparent; color: var(--tx2); cursor: pointer; }
+    .mode-btn.active { background: var(--info-bg); color: var(--info-tx); border-color: var(--info-bd); }
+
+    #canvas-wrap { border: 0.5px solid var(--bd2); border-radius: var(--rl); background: var(--bg); overflow: hidden; }
+    #fbd-canvas { display: block; cursor: crosshair; width: 100%; height: 440px; }
+    #hint { font-size: 12px; color: var(--tx3); padding: 4px 0 8px; }
+
+    /* Tabs */
+    #obj-tabs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+    .obj-tab { font-size: 12px; padding: 4px 10px; border-radius: var(--r); border: 0.5px solid var(--bd2); background: transparent; color: var(--tx2); cursor: pointer; display: flex; align-items: center; gap: 5px; transition: background 0.12s; }
+    .obj-tab:hover { background: var(--bg3); }
+    .obj-tab.active { border-width: 1.5px; font-weight: 500; }
+    .obj-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .tab-x { font-size: 10px; color: var(--tx3); margin-left: 2px; }
+    .tab-x:hover { color: var(--tx); }
+
+    /* Panel */
+    .panel { background: var(--bg); border-radius: var(--r); border: 0.5px solid var(--bd); padding: 10px 12px; margin-top: 8px; font-size: 13px; }
+    .panel h3 { font-size: 13px; font-weight: 500; margin-bottom: 8px; }
+    .obj-name-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 0.5px solid var(--bd); flex-wrap: wrap; }
+    .obj-name-row label { font-size: 12px; color: var(--tx2); }
+    .obj-name-row input[type=text] { flex: 1; min-width: 100px; max-width: 180px; }
+
+    /* Force blocks */
+    .force-block { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 0.5px solid var(--bd); }
+    .force-block:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+    .force-main { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 6px; }
+    .force-main label { color: var(--tx2); font-size: 12px; }
+    .force-main input[type=number] { width: 58px; }
+    .force-comps { display: flex; gap: 16px; padding: 6px 10px; border-radius: var(--r); background: var(--bg2); font-size: 12px; flex-wrap: wrap; align-items: center; }
+    .comp-x { color: var(--cx); font-weight: 500; }
+    .comp-y { color: var(--cy); font-weight: 500; }
+    .comp-label { color: var(--tx2); margin-right: 3px; }
+    .comp-angle { color: var(--tx3); font-size: 11px; }
+    .badge { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: var(--r); font-weight: 500; }
+
+    /* Net force */
+    .sum-row { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; border-top: 0.5px solid var(--bd); padding-top: 8px; }
+    .sum-item { font-size: 12px; color: var(--tx2); }
+    .sum-item span { color: var(--tx); font-weight: 500; }
+    .sum-item .sx { color: var(--cx); font-weight: 500; }
+    .sum-item .sy { color: var(--cy); font-weight: 500; }
+
+    /* Legend */
+    .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--tx2); }
+    .legend-dot { width: 12px; height: 3px; border-radius: 2px; }
+    .legend-dash { width: 14px; height: 0; border-top: 2px dashed; }
+
+    .del-obj-btn { margin-left: auto; font-size: 11px; color: #E24B4A; border-color: #E24B4A44; }
+    .del-obj-btn:hover { background: #E24B4A18; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+
+    /* Toggle switch */
+    .toggle-wrap { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--tx2); cursor: pointer; user-select: none; }
+    .toggle-track { position: relative; width: 30px; height: 17px; background: var(--bd2); border-radius: 9px; transition: background 0.2s; flex-shrink: 0; }
+    .toggle-track.on { background: #378add; }
+    .toggle-thumb { position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; background: #fff; border-radius: 50%; transition: transform 0.2s; pointer-events: none; }
+    .toggle-track.on .toggle-thumb { transform: translateX(13px); }
+  </style>
+</head>
+<body>
+<div id="app">
+  <h1>Free Body Diagram Builder</h1>
+  <p class="subtitle">Physics 1 — multiple objects with automatic Fx &amp; Fy vector components.</p>
+  <h2 class="sr-only">Free body diagram builder with automatic vector components and net force calculations</h2>
+
+  <div class="toolbar">
+    <button class="mode-btn active" id="btn-add" onclick="setMode('add')">+ Add force</button>
+    <button class="mode-btn" id="btn-move" onclick="setMode('move')">Move object</button>
+    <select id="force-type">
+      <option value="gravity">Gravity (Fg)</option>
+      <option value="normal">Normal (N)</option>
+      <option value="friction">Friction (Ff)</option>
+      <option value="tension">Tension (T)</option>
+      <option value="applied">Applied (Fa)</option>
+      <option value="spring">Spring (Fs)</option>
+      <option value="buoyant">Buoyant (Fb)</option>
+      <option value="custom">Custom</option>
+    </select>
+    <input type="text" id="custom-label" placeholder="Label" style="width:70px;display:none">
+    <label class="toggle-wrap" onclick="toggleComponents()">
+      <div class="toggle-track on" id="comp-toggle"><div class="toggle-thumb"></div></div>
+      <span>Show components</span>
+    </label>
+    <button onclick="clearSelected()">Clear forces</button>
+    <button onclick="exportDiagram()">Copy summary</button>
+  </div>
+
+  <div id="obj-tabs"></div>
+
+  <div id="canvas-wrap">
+    <canvas id="fbd-canvas"></canvas>
+  </div>
+  <div id="hint">Click an object to select it, then click &amp; drag on it to add a force.</div>
+
+  <div class="panel">
+    <div class="obj-name-row">
+      <label>Name:</label>
+      <input type="text" id="obj-name" placeholder="Object name" oninput="renameSelected(this.value)">
+      <button class="del-obj-btn" onclick="deleteSelected()">Delete object</button>
+    </div>
+    <h3 id="panel-title">Forces</h3>
+    <div id="force-list"><em style="color:var(--tx3);font-size:12px">Select an object and click &amp; drag on it to add forces.</em></div>
+    <div class="sum-row" id="sum-row" style="display:none"></div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#E24B4A"></div>Gravity</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#378ADD"></div>Normal</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#BA7517"></div>Friction</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#1D9E75"></div>Tension</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#7F77DD"></div>Applied</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#D4537E"></div>Spring</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#888780"></div>Buoyant/Custom</div>
+    <div class="legend-item"><div class="legend-dash" style="border-color:var(--cx)"></div><span style="color:var(--cx)">Fx</span></div>
+    <div class="legend-item"><div class="legend-dash" style="border-color:var(--cy)"></div><span style="color:var(--cy)">Fy</span></div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('fbd-canvas');
+const ctx = canvas.getContext('2d');
+const H = 440;
+let CW = 0;
+let showComponents = true;
+
+const OBJ_COLORS  = ['#378ADD','#1D9E75','#7F77DD','#BA7517','#D4537E','#E24B4A','#5DCAA5','#888780'];
+const OBJ_FILLS_L = ['#ddeef9','#d4f0e6','#e8e6fa','#f5e8cc','#f5d8e6','#fce2e2','#d1f0e6','#e8e7e3'];
+const OBJ_FILLS_D = ['#1a3a54','#0d3526','#2a2660','#3d2f08','#3d1528','#3d1010','#0d3526','#2c2c2a'];
+
+const FORCE_COLORS = { gravity:'#E24B4A', normal:'#378ADD', friction:'#BA7517', tension:'#1D9E75', applied:'#7F77DD', spring:'#D4537E', buoyant:'#888780', custom:'#888780' };
+const FORCE_LABELS = { gravity:'Fg', normal:'N', friction:'Ff', tension:'T', applied:'Fa', spring:'Fs', buoyant:'Fb', custom:'F' };
+
+let objects = [];
+let selectedId = null;
+let nextId = 1;
+let mode = 'add';
+let drawingForce = null;
+let movingObjId = null;
+let moveStart = null;
+
+function isDark() { return window.matchMedia('(prefers-color-scheme: dark)').matches; }
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function CX() { return isDark() ? '#F0997B' : '#C04828'; }
+function CY() { return isDark() ? '#85b7eb' : '#185fa5'; }
+
+function toggleComponents() {
+  showComponents = !showComponents;
+  document.getElementById('comp-toggle').classList.toggle('on', showComponents);
+  render(); updatePanel();
+}
+
+function addObject() {
+  const idx = objects.length % OBJ_COLORS.length;
+  const ox = Math.min(100 + objects.length * 160, (CW || 680) - 70);
+  const oy = H / 2 + (objects.length % 2 === 0 ? -30 : 60);
+  const obj = { id: nextId++, name: 'Object ' + (objects.length + 1), x: ox, y: oy, r: 36, colorIdx: idx, forces: [] };
+  objects.push(obj);
+  selectedId = obj.id;
+  renderTabs(); updatePanel(); render();
+}
+
+function getSelected() { return objects.find(o => o.id === selectedId) || null; }
+function selectObj(id) { selectedId = id; renderTabs(); updatePanel(); render(); }
+
+function deleteSelected() {
+  if (objects.length <= 1) { alert('At least one object is required.'); return; }
+  objects = objects.filter(o => o.id !== selectedId);
+  selectedId = objects[objects.length - 1].id;
+  renderTabs(); updatePanel(); render();
+}
+function renameSelected(v) { const o = getSelected(); if (o) { o.name = v; renderTabs(); render(); } }
+function clearSelected() { const o = getSelected(); if (o) { o.forces = []; updatePanel(); render(); } }
+
+function renderTabs() {
+  const el = document.getElementById('obj-tabs');
+  el.innerHTML = objects.map(o => {
+    const c = OBJ_COLORS[o.colorIdx], active = o.id === selectedId;
+    return `<div class="obj-tab${active?' active':''}" style="${active?`border-color:${c};border-width:1.5px;color:${c}`:''}" onclick="selectObj(${o.id})">
+      <span class="obj-dot" style="background:${c}"></span>${esc(o.name)}
+      ${objects.length > 1 ? `<span class="tab-x" onclick="event.stopPropagation();(function(){selectedId=${o.id};deleteSelected()})()">✕</span>` : ''}
+    </div>`;
+  }).join('') + `<button style="font-size:11px;padding:3px 9px" onclick="addObject()">+ Add object</button>`;
+  const o = getSelected(); if (o) document.getElementById('obj-name').value = o.name;
+}
+
+// ── Canvas ──────────────────────────────────────────────────────────────
+function resizeCanvas() {
+  CW = canvas.offsetWidth || 680;
+  canvas.width = CW * devicePixelRatio;
+  canvas.height = H * devicePixelRatio;
+  ctx.scale(devicePixelRatio, devicePixelRatio);
+  render();
+}
+window.addEventListener('resize', resizeCanvas);
+
+function getPos(e) {
+  const r = canvas.getBoundingClientRect(), sx = CW/r.width, sy = H/r.height;
+  if (e.touches) return { x:(e.touches[0].clientX-r.left)*sx, y:(e.touches[0].clientY-r.top)*sy };
+  return { x:(e.clientX-r.left)*sx, y:(e.clientY-r.top)*sy };
+}
+function hitObj(p) {
+  for (let i = objects.length-1; i >= 0; i--) {
+    const o = objects[i]; if (Math.hypot(p.x-o.x,p.y-o.y) <= o.r+6) return o;
+  }
+  return null;
+}
+
+canvas.addEventListener('mousedown', onDown);
+canvas.addEventListener('mousemove', onMove);
+canvas.addEventListener('mouseup', onUp);
+canvas.addEventListener('touchstart', e=>{e.preventDefault();onDown(e);},{passive:false});
+canvas.addEventListener('touchmove', e=>{e.preventDefault();onMove(e);},{passive:false});
+canvas.addEventListener('touchend', e=>{e.preventDefault();onUp(e);},{passive:false});
+
+function onDown(e) {
+  const p = getPos(e), hit = hitObj(p);
+  if (mode === 'move') {
+    if (hit) { movingObjId=hit.id; moveStart={dx:p.x-hit.x,dy:p.y-hit.y}; canvas.style.cursor='grabbing'; selectObj(hit.id); }
+    return;
+  }
+  if (hit) {
+    selectObj(hit.id);
+    const type = document.getElementById('force-type').value;
+    let label = FORCE_LABELS[type];
+    if (type==='custom') { const cl=document.getElementById('custom-label').value.trim(); label=cl||'F'; }
+    drawingForce = { objId:hit.id, ax:p.x, ay:p.y, type, label, mag:0, angle:0 };
+  }
+}
+function onMove(e) {
+  const p = getPos(e);
+  if (movingObjId !== null) {
+    const o = objects.find(ob=>ob.id===movingObjId);
+    if (o) { o.x=Math.max(o.r+8,Math.min(CW-o.r-8,p.x-moveStart.dx)); o.y=Math.max(o.r+8,Math.min(H-o.r-8,p.y-moveStart.dy)); render(); }
+    return;
+  }
+  if (!drawingForce) return;
+  const o = objects.find(ob=>ob.id===drawingForce.objId); if (!o) return;
+  drawingForce.ax=p.x; drawingForce.ay=p.y;
+  const dx=p.x-o.x, dy=p.y-o.y;
+  drawingForce.mag = Math.round(Math.hypot(dx,dy)*0.5);
+  // Standard physics: angle from +x axis, CCW positive. Canvas y-axis is flipped.
+  drawingForce.angle = Math.round(Math.atan2(-dy,dx)*180/Math.PI);
+  render();
+}
+function onUp(e) {
+  if (movingObjId!==null) { movingObjId=null; moveStart=null; canvas.style.cursor=mode==='move'?'grab':'crosshair'; return; }
+  if (!drawingForce) return;
+  if (drawingForce.mag>2) { const o=objects.find(ob=>ob.id===drawingForce.objId); if(o) { o.forces.push({id:Date.now(),...drawingForce}); updatePanel(); } }
+  drawingForce=null; render();
+}
+
+function setMode(m) {
+  mode=m;
+  document.getElementById('btn-add').classList.toggle('active',m==='add');
+  document.getElementById('btn-move').classList.toggle('active',m==='move');
+  canvas.style.cursor=m==='move'?'grab':'crosshair';
+  document.getElementById('hint').textContent=m==='move'?'Drag any object to reposition it.':'Click an object to select it, then click & drag on it to add a force.';
+}
+document.getElementById('force-type').addEventListener('change',function(){
+  document.getElementById('custom-label').style.display=this.value==='custom'?'':'none';
+});
+
+// ── Drawing ─────────────────────────────────────────────────────────────
+
+function drawArrowShape(x1,y1,x2,y2,color,lw,dashed,alpha) {
+  const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy); if(len<3) return;
+  const ux=dx/len,uy=dy/len;
+  ctx.save(); ctx.globalAlpha=alpha??1;
+  ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=lw; ctx.lineCap='round';
+  if(dashed) ctx.setLineDash([5,4]);
+  const hs=lw<2?4:9; // arrowhead size scales with line width
+  const sx=x2-ux*hs,sy=y2-uy*hs;
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(sx,sy); ctx.stroke();
+  ctx.setLineDash([]);
+  const px=-uy*hs*0.55,py=ux*hs*0.55;
+  ctx.beginPath(); ctx.moveTo(x2,y2); ctx.lineTo(sx+px,sy+py); ctx.lineTo(sx-px,sy-py); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function drawLabel(text,x,y,color,size=12) {
+  ctx.save();
+  ctx.font=`${size==='bold'?'bold ':500+' '}${typeof size==='number'?size:12}px system-ui,sans-serif`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  const tw=ctx.measureText(text).width;
+  ctx.fillStyle=isDark()?'rgba(30,30,28,0.85)':'rgba(255,255,255,0.9)';
+  ctx.fillRect(x-tw/2-2,y-7,tw+4,14);
+  ctx.fillStyle=color; ctx.fillText(text,x,y);
+  ctx.restore();
+}
+
+function drawForceArrow(ox,oy,ex,ey,color,label) {
+  drawArrowShape(ox,oy,ex,ey,color,2.5,false,1);
+  if (label) {
+    const dx=ex-ox,dy=ey-oy,len=Math.hypot(dx,dy); if(len<4) return;
+    const ux=dx/len,uy=dy/len;
+    drawLabel(label, ex+ux*18, ey+uy*18, color, 'bold');
+  }
+}
+
+// Draw Fx (horizontal) and Fy (vertical) dashed component arrows + right-angle marker
+// Convention: angle = standard math (CCW from +x). Canvas: +y is down, so Fy>0 means upward force = canvas upward.
+function drawComponents(ox, oy, angle_deg, mag_px) {
+  if (!showComponents) return;
+  const rad = angle_deg * Math.PI / 180;
+  // In standard coords: Fx = mag*cos(θ), Fy = mag*sin(θ)
+  // On canvas: tip is at (ox + mag_px*cos(θ), oy - mag_px*sin(θ))
+  const tipX = ox + mag_px * Math.cos(rad);
+  const tipY = oy - mag_px * Math.sin(rad);
+
+  // Fx component: horizontal from (ox,oy) to (tipX, oy)
+  const fxPx = tipX - ox;   // canvas px in x direction (right = positive)
+  // Fy component: vertical from (tipX, oy) to (tipX, tipY)
+  const fyPx = tipY - oy;   // canvas px in y direction (up = negative on canvas)
+
+  const cx = CX(), cy = CY();
+  const MIN = 5; // minimum pixels to bother drawing
+
+  // Right-angle marker at the corner (tipX, oy)
+  if (Math.abs(fxPx) > MIN && Math.abs(fyPx) > MIN) {
+    const ms = 6;
+    const sx = fxPx > 0 ? -ms : ms; // step back along x toward origin
+    const sy = fyPx > 0 ? -ms : ms; // step back along y toward origin
+    ctx.save();
+    ctx.strokeStyle = isDark()?'rgba(255,255,255,0.35)':'rgba(0,0,0,0.25)';
+    ctx.lineWidth = 0.8; ctx.lineCap = 'square';
+    ctx.beginPath();
+    ctx.moveTo(tipX+sx, oy);
+    ctx.lineTo(tipX+sx, oy+sy);
+    ctx.lineTo(tipX, oy+sy);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Fx arrow (horizontal, orange-red, dashed)
+  if (Math.abs(fxPx) > MIN) {
+    drawArrowShape(ox, oy, tipX, oy, cx, 1.5, true, 0.9);
+    // Fx label: above or below depending on Fy direction
+    const labelY = fyPx < 0 ? oy + 14 : oy - 14; // put label away from main force
+    const fxVal = Math.abs(fxPx * 0.5); // back to "N" scale (0.5 is the scale from onMove)
+    // We show actual Fx value from force data; but here we have pixels. Use ratio of mag_px.
+    // We'll just label the line at midpoint — actual value shown in panel
+    drawLabel('Fx', ox + fxPx/2, labelY, cx, 11);
+  }
+
+  // Fy arrow (vertical, blue, dashed)
+  if (Math.abs(fyPx) > MIN) {
+    drawArrowShape(tipX, oy, tipX, tipY, cy, 1.5, true, 0.9);
+    // Fy label: left or right depending on Fx direction
+    const labelX = fxPx >= 0 ? tipX + 18 : tipX - 18;
+    drawLabel('Fy', labelX, oy + fyPx/2, cy, 11);
+  }
+}
+
+function render() {
+  ctx.clearRect(0,0,CW,H);
+  const dark = isDark();
+
+  // Grid
+  ctx.save(); ctx.strokeStyle=dark?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.07)'; ctx.lineWidth=0.5;
+  for(let x=0;x<CW;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(CW,y);ctx.stroke();}
+  ctx.restore();
+
+  // Per-object dashed axes
+  objects.forEach(o => {
+    ctx.save(); ctx.strokeStyle=OBJ_COLORS[o.colorIdx]+'44'; ctx.lineWidth=0.5; ctx.setLineDash([4,4]);
+    ctx.beginPath();ctx.moveTo(0,o.y);ctx.lineTo(CW,o.y);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(o.x,0);ctx.lineTo(o.x,H);ctx.stroke();
+    ctx.setLineDash([]); ctx.restore();
+  });
+
+  objects.forEach(o => {
+    // 1. Draw component arrows first (bottom layer)
+    if (showComponents) {
+      o.forces.forEach(f => {
+        const mag_px = Math.max(40, f.mag * 1.8);
+        drawComponents(o.x, o.y, f.angle, mag_px);
+      });
+    }
+
+    // 2. Draw object circle
+    const c = OBJ_COLORS[o.colorIdx];
+    const fill = dark ? OBJ_FILLS_D[o.colorIdx] : OBJ_FILLS_L[o.colorIdx];
+    const sel = o.id === selectedId;
+    ctx.save();
+    if (sel) {
+      ctx.beginPath(); ctx.arc(o.x,o.y,o.r+5,0,Math.PI*2);
+      ctx.strokeStyle=c; ctx.lineWidth=1.5; ctx.setLineDash([4,3]); ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.beginPath(); ctx.arc(o.x,o.y,o.r,0,Math.PI*2);
+    ctx.fillStyle=fill; ctx.fill();
+    ctx.strokeStyle=c; ctx.lineWidth=sel?2:1; ctx.stroke();
+    ctx.fillStyle=c; ctx.font='500 12px system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    const nm = o.name.length>9?o.name.slice(0,8)+'…':o.name;
+    ctx.fillText(nm,o.x,o.y);
+    ctx.restore();
+
+    // 3. Draw main force arrows (top layer)
+    o.forces.forEach(f => {
+      const rad = f.angle * Math.PI / 180;
+      const len = Math.max(40, f.mag * 1.8);
+      const ex = o.x + Math.cos(rad)*len;
+      const ey = o.y - Math.sin(rad)*len;
+      drawForceArrow(o.x, o.y, ex, ey, FORCE_COLORS[f.type]||'#888', f.label);
+    });
+  });
+
+  // Drawing preview
+  if (drawingForce) {
+    const o = objects.find(ob=>ob.id===drawingForce.objId);
+    if (o && drawingForce.mag>2)
+      drawArrowShape(o.x,o.y,drawingForce.ax,drawingForce.ay,FORCE_COLORS[drawingForce.type]||'#888',2,false,0.45);
+  }
+}
+
+// ── Panel ────────────────────────────────────────────────────────────────
+
+function updatePanel() {
+  const o = getSelected();
+  const list = document.getElementById('force-list');
+  const sumRow = document.getElementById('sum-row');
+  document.getElementById('panel-title').textContent = o ? `Forces on ${o.name}` : 'Forces';
+  document.getElementById('obj-name').value = o ? o.name : '';
+  if (!o || !o.forces.length) {
+    list.innerHTML='<em style="color:var(--tx3);font-size:12px">No forces yet — click &amp; drag on the selected object to add one.</em>';
+    sumRow.style.display='none'; return;
+  }
+  let netX=0, netY=0;
+  const oid=o.id;
+
+  list.innerHTML = o.forces.map((f,i) => {
+    const rad = f.angle * Math.PI / 180;
+    const fx = f.mag * Math.cos(rad);   // standard +x = right
+    const fy = f.mag * Math.sin(rad);   // standard +y = up
+    netX += fx; netY += fy;
+    const c = FORCE_COLORS[f.type]||'#888';
+    const fxStr = (fx>=0?'+':'')+fx.toFixed(2);
+    const fyStr = (fy>=0?'+':'')+fy.toFixed(2);
+    const compHtml = showComponents ? `
+      <div class="force-comps">
+        <span><span class="comp-label">Fx:</span><span class="comp-x">${fxStr} N</span></span>
+        <span><span class="comp-label">Fy:</span><span class="comp-y">${fyStr} N</span></span>
+        <span class="comp-angle">${f.angle}° from +x axis</span>
+      </div>` : '';
+    const labelEl = f.type === 'custom'
+      ? `<input type="text" value="${esc(f.label)}" maxlength="8" style="width:54px;font-size:11px;padding:2px 6px;font-weight:500;color:${c};border-color:${c}66;border-radius:var(--r)" oninput="updateForce(${oid},${i},'label',this.value)" title="Edit label">`
+      : `<span class="badge" style="background:${c}22;color:${c}">${esc(f.label)}</span>`;
+    return `<div class="force-block">
+      <div class="force-main">
+        ${labelEl}
+        <label>Mag:</label>
+        <input type="number" value="${f.mag}" min="0" max="9999" onchange="updateForce(${oid},${i},'mag',parseFloat(this.value)||0)">
+        <label>N &nbsp;Angle:</label>
+        <input type="number" value="${f.angle}" min="-180" max="180" onchange="updateForce(${oid},${i},'angle',parseFloat(this.value)||0)">
+        <label>°</label>
+        <button style="font-size:11px;padding:2px 7px;margin-left:2px" onclick="removeForce(${oid},${i})">✕</button>
+      </div>
+      ${compHtml}
+    </div>`;
+  }).join('');
+
+  const netMag = Math.hypot(netX,netY).toFixed(2);
+  const netAng = (Math.atan2(netY,netX)*180/Math.PI).toFixed(1);
+  const eq = parseFloat(netMag) < 0.5 ? '⚖️ Equilibrium!' : '';
+  const nxStr = (netX>=0?'+':'')+netX.toFixed(2);
+  const nyStr = (netY>=0?'+':'')+netY.toFixed(2);
+  sumRow.style.display='flex';
+  sumRow.innerHTML=`
+    <div class="sum-item">ΣFx: <span class="sx">${nxStr} N</span></div>
+    <div class="sum-item">ΣFy: <span class="sy">${nyStr} N</span></div>
+    <div class="sum-item">|F<sub>net</sub>|: <span>${netMag} N</span></div>
+    <div class="sum-item">θ: <span>${netAng}°</span></div>
+    ${eq?`<div class="sum-item"><span style="color:var(--success)">${eq}</span></div>`:''}`;
+}
+
+function updateForce(objId,idx,key,val) {
+  const o=objects.find(ob=>ob.id===objId);
+  if(o&&o.forces[idx]){ o.forces[idx][key]=val; render(); if(key!=='label') updatePanel(); }
+}
+function removeForce(objId,idx) {
+  const o=objects.find(ob=>ob.id===objId);
+  if(o){o.forces.splice(idx,1);render();updatePanel();}
+}
+
+function exportDiagram() {
+  const lines=['Free Body Diagram Summary','='.repeat(38)];
+  objects.forEach(o=>{
+    if(!o.forces.length) return;
+    lines.push(`\n${o.name}:`);
+    let nx=0,ny=0;
+    o.forces.forEach(f=>{
+      const r=f.angle*Math.PI/180, fx=f.mag*Math.cos(r), fy=f.mag*Math.sin(r);
+      nx+=fx; ny+=fy;
+      lines.push(`  ${f.label}: ${f.mag} N @ ${f.angle}°  |  Fx=${(fx>=0?'+':'')+fx.toFixed(2)} N, Fy=${(fy>=0?'+':'')+fy.toFixed(2)} N`);
+    });
+    lines.push(`  ΣFx=${(nx>=0?'+':'')+nx.toFixed(2)} N  ΣFy=${(ny>=0?'+':'')+ny.toFixed(2)} N  |Fnet|=${Math.hypot(nx,ny).toFixed(2)} N @ ${(Math.atan2(ny,nx)*180/Math.PI).toFixed(1)}°`);
+  });
+  const txt=lines.join('\n');
+  navigator.clipboard.writeText(txt).then(()=>alert('Summary copied!')).catch(()=>alert(txt));
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────
+resizeCanvas();
+objects.push({ id:nextId++, name:'Object 1', x:CW>0?CW/2:340, y:H/2, r:36, colorIdx:0, forces:[] });
+selectedId = objects[0].id;
+renderTabs(); updatePanel(); render();
+</script>
+</body>
+</html>

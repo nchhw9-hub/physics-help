@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Unit Converter">
+    <meta name="theme-color" content="#F0F4F8" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#1e1e1c" media="(prefers-color-scheme: dark)">
+    <title>Physics Unit Converter | OpenStax University Physics</title>
+    <style>
+        :root {
+            --primary:       #1565C0;
+            --primary-light: #1976D2;
+            --primary-dark:  #0D47A1;
+            --accent:        #00ACC1;
+            --bg:            #F0F4F8;
+            --card:          #FFFFFF;
+            --text:          #1A1A2E;
+            --muted:         #6B7280;
+            --border:        #DDE3EC;
+            --green:         #1B5E20;
+            --green-light:   #E8F5E9;
+            --highlight-bg:  #E3F0FF;
+            --radius:        12px;
+            --shadow:        0 2px 10px rgba(0,0,0,0.09);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding-bottom: 60px;
+        }
+
+        /* ── Header ── */
+        header {
+            background: linear-gradient(135deg, #0D47A1 0%, #1565C0 55%, #00838F 100%);
+            color: #fff;
+            padding: 28px 20px 24px;
+            text-align: center;
+        }
+        header h1 { font-size: 1.85rem; font-weight: 700; letter-spacing: -0.4px; }
+        header p  { margin-top: 6px; font-size: 0.875rem; opacity: 0.82; }
+
+        /* ── Layout ── */
+        .container { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
+
+        /* ── Category pills ── */
+        .categories {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 22px;
+        }
+        .cat-btn {
+            padding: 7px 15px;
+            border: 2px solid var(--border);
+            border-radius: 50px;
+            background: var(--card);
+            cursor: pointer;
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: var(--muted);
+            transition: all 0.18s;
+            white-space: nowrap;
+            user-select: none;
+        }
+        .cat-btn:hover { border-color: var(--primary-light); color: var(--primary); }
+        .cat-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff;
+            box-shadow: 0 2px 6px rgba(21,101,192,0.35);
+        }
+
+        /* ── Converter card ── */
+        .card {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 28px;
+            margin-bottom: 22px;
+        }
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 22px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ── Three-column converter row ── */
+        .converter-row {
+            display: grid;
+            grid-template-columns: 1fr 48px 1fr;
+            gap: 10px;
+            align-items: end;
+        }
+        .input-group { display: flex; flex-direction: column; gap: 6px; }
+        .input-group label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+        .input-group input,
+        .input-group select {
+            width: 100%;
+            padding: 11px 13px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            color: var(--text);
+            background: #fff;
+            transition: border-color 0.18s;
+            appearance: none;
+            -webkit-appearance: none;
+        }
+        .input-group select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236B7280' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            padding-right: 34px;
+        }
+        .input-group input:focus,
+        .input-group select:focus { outline: none; border-color: var(--primary); }
+
+        /* result box */
+        .result-box {
+            padding: 11px 13px;
+            min-height: 46px;
+            background: var(--green-light);
+            border: 2px solid #A5D6A7;
+            border-radius: 8px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--green);
+            display: flex;
+            align-items: center;
+            word-break: break-all;
+        }
+
+        /* swap button */
+        .swap-btn {
+            width: 44px;
+            height: 44px;
+            border: 2px solid var(--border);
+            border-radius: 50%;
+            background: #fff;
+            cursor: pointer;
+            font-size: 1.15rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            align-self: flex-end;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        .swap-btn:hover {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff;
+            transform: rotate(180deg);
+        }
+
+        /* formula / note line */
+        .formula-line {
+            margin-top: 16px;
+            padding: 10px 14px;
+            background: #EEF4FF;
+            border-left: 3px solid var(--primary-light);
+            border-radius: 6px;
+            font-size: 0.86rem;
+            color: var(--primary-dark);
+            line-height: 1.5;
+        }
+
+        /* ── Reference table ── */
+        .ref-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 14px;
+        }
+        .table-wrap { overflow-x: auto; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+        }
+        thead tr { background: var(--primary); color: #fff; }
+        th { padding: 10px 14px; text-align: left; font-weight: 600; white-space: nowrap; }
+        td { padding: 9px 14px; border-bottom: 1px solid var(--border); }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover td { background: var(--bg); }
+        tbody tr.hl td { background: var(--highlight-bg); font-weight: 600; }
+
+        .sym {
+            display: inline-block;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 1px 7px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.82rem;
+            color: var(--primary);
+        }
+        .val { color: var(--green); font-weight: 600; }
+
+        /* ── Responsive ── */
+        @media (max-width: 580px) {
+            .converter-row {
+                grid-template-columns: 1fr;
+                gap: 14px;
+            }
+            .swap-btn {
+                align-self: center;
+                margin: 0 auto;
+                transform: rotate(90deg);
+            }
+            .swap-btn:hover { transform: rotate(270deg); }
+            header h1 { font-size: 1.4rem; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>⚛️ Physics Unit Converter</h1>
+    <p>OpenStax University Physics &nbsp;|&nbsp; SI &amp; Imperial Units</p>
+</header>
+
+<div class="container">
+
+    <div class="categories" id="catBtns"></div>
+
+    <div class="card">
+        <div class="card-title" id="catTitle"></div>
+
+        <div class="converter-row">
+            <!-- FROM column -->
+            <div class="input-group">
+                <label>Value</label>
+                <input id="inputVal" type="number" value="1" step="any" autocomplete="off">
+                <label style="margin-top:8px;">From Unit</label>
+                <select id="fromUnit"></select>
+            </div>
+
+            <!-- Swap button -->
+            <button class="swap-btn" id="swapBtn" title="Swap units">&#x21C4;</button>
+
+            <!-- TO column -->
+            <div class="input-group">
+                <label>Result</label>
+                <div class="result-box" id="resultBox">—</div>
+                <label style="margin-top:8px;">To Unit</label>
+                <select id="toUnit"></select>
+            </div>
+        </div>
+
+        <div class="formula-line" id="formulaLine">
+            Select a category, enter a value, and choose units.
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="ref-title">All conversions for current input</div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Unit Name</th><th>Symbol</th><th>Equivalent Value</th></tr>
+                </thead>
+                <tbody id="refBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   Unit data
+   toBase()   → converts value to SI base unit
+   fromBase() → converts SI base unit value to this unit
+   ═══════════════════════════════════════════════════ */
+const CATEGORIES = {
+    "Length": {
+        icon: "📏", base: "meter (m)",
+        units: [
+            { n: "Meter",             s: "m",     toBase: v => v,                    fromBase: v => v                    },
+            { n: "Kilometer",         s: "km",    toBase: v => v * 1e3,              fromBase: v => v / 1e3              },
+            { n: "Centimeter",        s: "cm",    toBase: v => v * 1e-2,             fromBase: v => v / 1e-2             },
+            { n: "Millimeter",        s: "mm",    toBase: v => v * 1e-3,             fromBase: v => v / 1e-3             },
+            { n: "Micrometer (μm)",   s: "μm",    toBase: v => v * 1e-6,             fromBase: v => v / 1e-6             },
+            { n: "Nanometer",         s: "nm",    toBase: v => v * 1e-9,             fromBase: v => v / 1e-9             },
+            { n: "Angstrom",          s: "Å",     toBase: v => v * 1e-10,            fromBase: v => v / 1e-10            },
+            { n: "Inch",              s: "in",    toBase: v => v * 0.0254,           fromBase: v => v / 0.0254           },
+            { n: "Foot",              s: "ft",    toBase: v => v * 0.3048,           fromBase: v => v / 0.3048           },
+            { n: "Yard",              s: "yd",    toBase: v => v * 0.9144,           fromBase: v => v / 0.9144           },
+            { n: "Mile",              s: "mi",    toBase: v => v * 1609.344,         fromBase: v => v / 1609.344         },
+            { n: "Nautical Mile",     s: "nmi",   toBase: v => v * 1852,             fromBase: v => v / 1852             },
+            { n: "Astronomical Unit", s: "AU",    toBase: v => v * 1.495978707e11,   fromBase: v => v / 1.495978707e11   },
+            { n: "Light-Year",        s: "ly",    toBase: v => v * 9.4607304726e15,  fromBase: v => v / 9.4607304726e15  },
+            { n: "Parsec",            s: "pc",    toBase: v => v * 3.085677581e16,   fromBase: v => v / 3.085677581e16   },
+        ]
+    },
+    "Mass": {
+        icon: "⚖️", base: "kilogram (kg)",
+        units: [
+            { n: "Kilogram",         s: "kg",    toBase: v => v,                     fromBase: v => v                    },
+            { n: "Gram",             s: "g",     toBase: v => v * 1e-3,              fromBase: v => v / 1e-3             },
+            { n: "Milligram",        s: "mg",    toBase: v => v * 1e-6,              fromBase: v => v / 1e-6             },
+            { n: "Microgram",        s: "μg",    toBase: v => v * 1e-9,              fromBase: v => v / 1e-9             },
+            { n: "Metric Ton",       s: "t",     toBase: v => v * 1000,              fromBase: v => v / 1000             },
+            { n: "Pound (mass)",     s: "lb",    toBase: v => v * 0.45359237,        fromBase: v => v / 0.45359237       },
+            { n: "Ounce",            s: "oz",    toBase: v => v * 0.028349523125,    fromBase: v => v / 0.028349523125   },
+            { n: "Slug",             s: "slug",  toBase: v => v * 14.593903,         fromBase: v => v / 14.593903        },
+            { n: "Atomic Mass Unit", s: "u",     toBase: v => v * 1.66053906660e-27, fromBase: v => v / 1.66053906660e-27},
+            { n: "Solar Mass",       s: "M☉",    toBase: v => v * 1.989e30,          fromBase: v => v / 1.989e30         },
+        ]
+    },
+    "Time": {
+        icon: "⏱️", base: "second (s)",
+        units: [
+            { n: "Second",       s: "s",    toBase: v => v,            fromBase: v => v            },
+            { n: "Millisecond",  s: "ms",   toBase: v => v * 1e-3,     fromBase: v => v / 1e-3     },
+            { n: "Microsecond",  s: "μs",   toBase: v => v * 1e-6,     fromBase: v => v / 1e-6     },
+            { n: "Nanosecond",   s: "ns",   toBase: v => v * 1e-9,     fromBase: v => v / 1e-9     },
+            { n: "Picosecond",   s: "ps",   toBase: v => v * 1e-12,    fromBase: v => v / 1e-12    },
+            { n: "Minute",       s: "min",  toBase: v => v * 60,       fromBase: v => v / 60       },
+            { n: "Hour",         s: "h",    toBase: v => v * 3600,     fromBase: v => v / 3600     },
+            { n: "Day",          s: "d",    toBase: v => v * 86400,    fromBase: v => v / 86400    },
+            { n: "Week",         s: "wk",   toBase: v => v * 604800,   fromBase: v => v / 604800   },
+            { n: "Year (Julian)",s: "yr",   toBase: v => v * 3.15576e7,fromBase: v => v / 3.15576e7},
+        ]
+    },
+    "Temperature": {
+        icon: "🌡️", base: "kelvin (K)",
+        note: "Temperature uses offset conversion — not purely multiplicative.",
+        units: [
+            { n: "Kelvin",     s: "K",  toBase: v => v,                          fromBase: v => v                         },
+            { n: "Celsius",    s: "°C", toBase: v => v + 273.15,                 fromBase: v => v - 273.15                },
+            { n: "Fahrenheit", s: "°F", toBase: v => (v - 32) * 5 / 9 + 273.15, fromBase: v => (v - 273.15) * 9 / 5 + 32},
+            { n: "Rankine",    s: "°R", toBase: v => v * 5 / 9,                  fromBase: v => v * 9 / 5                 },
+        ]
+    },
+    "Speed": {
+        icon: "🚀", base: "meter/second (m/s)",
+        units: [
+            { n: "Meter per second",      s: "m/s",  toBase: v => v,                fromBase: v => v                },
+            { n: "Kilometer per hour",    s: "km/h", toBase: v => v / 3.6,          fromBase: v => v * 3.6          },
+            { n: "Mile per hour",         s: "mph",  toBase: v => v * 0.44704,      fromBase: v => v / 0.44704      },
+            { n: "Foot per second",       s: "ft/s", toBase: v => v * 0.3048,       fromBase: v => v / 0.3048       },
+            { n: "Centimeter per second", s: "cm/s", toBase: v => v * 0.01,         fromBase: v => v / 0.01         },
+            { n: "Knot",                  s: "kn",   toBase: v => v * 0.514444,     fromBase: v => v / 0.514444     },
+            { n: "Speed of Light",        s: "c",    toBase: v => v * 2.99792458e8, fromBase: v => v / 2.99792458e8 },
+            { n: "Mach (sea level, 20°C)",s: "Ma",   toBase: v => v * 343,          fromBase: v => v / 343          },
+        ]
+    },
+    "Acceleration": {
+        icon: "↗️", base: "m/s²",
+        units: [
+            { n: "Meter per second squared",      s: "m/s²",   toBase: v => v,               fromBase: v => v              },
+            { n: "Standard Gravity",              s: "g₀",     toBase: v => v * 9.80665,     fromBase: v => v / 9.80665    },
+            { n: "Foot per second squared",       s: "ft/s²",  toBase: v => v * 0.3048,      fromBase: v => v / 0.3048     },
+            { n: "Centimeter per second squared", s: "cm/s²",  toBase: v => v * 0.01,        fromBase: v => v / 0.01       },
+            { n: "Gal (galileo)",                 s: "Gal",    toBase: v => v * 0.01,        fromBase: v => v / 0.01       },
+            { n: "km/h per second",               s: "km/h/s", toBase: v => v / 3.6,         fromBase: v => v * 3.6        },
+            { n: "mph per second",                s: "mph/s",  toBase: v => v * 0.44704,     fromBase: v => v / 0.44704    },
+        ]
+    },
+    "Force": {
+        icon: "💪", base: "newton (N)",
+        units: [
+            { n: "Newton",        s: "N",    toBase: v => v,               fromBase: v => v              },
+            { n: "Kilonewton",    s: "kN",   toBase: v => v * 1e3,         fromBase: v => v / 1e3        },
+            { n: "Meganewton",    s: "MN",   toBase: v => v * 1e6,         fromBase: v => v / 1e6        },
+            { n: "Dyne",          s: "dyn",  toBase: v => v * 1e-5,        fromBase: v => v / 1e-5       },
+            { n: "Pound-force",   s: "lbf",  toBase: v => v * 4.4482216,   fromBase: v => v / 4.4482216  },
+            { n: "Kilogram-force",s: "kgf",  toBase: v => v * 9.80665,     fromBase: v => v / 9.80665    },
+            { n: "Ounce-force",   s: "ozf",  toBase: v => v * 0.2780139,   fromBase: v => v / 0.2780139  },
+        ]
+    },
+    "Energy": {
+        icon: "⚡", base: "joule (J)",
+        units: [
+            { n: "Joule",                   s: "J",      toBase: v => v,                    fromBase: v => v                   },
+            { n: "Kilojoule",               s: "kJ",     toBase: v => v * 1e3,              fromBase: v => v / 1e3             },
+            { n: "Megajoule",               s: "MJ",     toBase: v => v * 1e6,              fromBase: v => v / 1e6             },
+            { n: "Calorie (thermochemical)",s: "cal",    toBase: v => v * 4.184,            fromBase: v => v / 4.184           },
+            { n: "Kilocalorie (food Cal)",  s: "kcal",   toBase: v => v * 4184,             fromBase: v => v / 4184            },
+            { n: "Kilowatt-hour",           s: "kWh",    toBase: v => v * 3.6e6,            fromBase: v => v / 3.6e6           },
+            { n: "Electronvolt",            s: "eV",     toBase: v => v * 1.602176634e-19,  fromBase: v => v / 1.602176634e-19 },
+            { n: "Mega-electronvolt",       s: "MeV",    toBase: v => v * 1.602176634e-13,  fromBase: v => v / 1.602176634e-13 },
+            { n: "British Thermal Unit",    s: "BTU",    toBase: v => v * 1055.06,          fromBase: v => v / 1055.06         },
+            { n: "Foot-pound",              s: "ft·lbf", toBase: v => v * 1.3558179,        fromBase: v => v / 1.3558179       },
+            { n: "Erg",                     s: "erg",    toBase: v => v * 1e-7,             fromBase: v => v / 1e-7            },
+        ]
+    },
+    "Power": {
+        icon: "🔋", base: "watt (W)",
+        units: [
+            { n: "Watt",                 s: "W",        toBase: v => v,              fromBase: v => v             },
+            { n: "Kilowatt",             s: "kW",       toBase: v => v * 1e3,        fromBase: v => v / 1e3       },
+            { n: "Megawatt",             s: "MW",       toBase: v => v * 1e6,        fromBase: v => v / 1e6       },
+            { n: "Gigawatt",             s: "GW",       toBase: v => v * 1e9,        fromBase: v => v / 1e9       },
+            { n: "Horsepower (mech.)",   s: "hp",       toBase: v => v * 745.69987,  fromBase: v => v / 745.69987 },
+            { n: "Horsepower (metric)",  s: "PS",       toBase: v => v * 735.49875,  fromBase: v => v / 735.49875 },
+            { n: "BTU per hour",         s: "BTU/h",    toBase: v => v * 0.29307107, fromBase: v => v / 0.29307107},
+            { n: "Foot-pound per second",s: "ft·lbf/s", toBase: v => v * 1.3558179,  fromBase: v => v / 1.3558179 },
+            { n: "Calorie per second",   s: "cal/s",    toBase: v => v * 4.184,      fromBase: v => v / 4.184     },
+        ]
+    },
+    "Pressure": {
+        icon: "🔵", base: "pascal (Pa)",
+        units: [
+            { n: "Pascal",             s: "Pa",    toBase: v => v,              fromBase: v => v             },
+            { n: "Kilopascal",         s: "kPa",   toBase: v => v * 1e3,        fromBase: v => v / 1e3       },
+            { n: "Megapascal",         s: "MPa",   toBase: v => v * 1e6,        fromBase: v => v / 1e6       },
+            { n: "Atmosphere",         s: "atm",   toBase: v => v * 101325,     fromBase: v => v / 101325    },
+            { n: "Bar",                s: "bar",   toBase: v => v * 1e5,        fromBase: v => v / 1e5       },
+            { n: "Millibar",           s: "mbar",  toBase: v => v * 100,        fromBase: v => v / 100       },
+            { n: "Torr (mmHg)",        s: "Torr",  toBase: v => v * 133.32237,  fromBase: v => v / 133.32237 },
+            { n: "Inches of Mercury",  s: "inHg",  toBase: v => v * 3386.389,   fromBase: v => v / 3386.389  },
+            { n: "Pounds per sq. inch",s: "psi",   toBase: v => v * 6894.757,   fromBase: v => v / 6894.757  },
+        ]
+    },
+    "Volume": {
+        icon: "🧊", base: "cubic meter (m³)",
+        units: [
+            { n: "Cubic meter",     s: "m³",     toBase: v => v,                   fromBase: v => v                  },
+            { n: "Liter",           s: "L",      toBase: v => v * 1e-3,            fromBase: v => v / 1e-3           },
+            { n: "Milliliter",      s: "mL",     toBase: v => v * 1e-6,            fromBase: v => v / 1e-6           },
+            { n: "Cubic centimeter",s: "cm³",    toBase: v => v * 1e-6,            fromBase: v => v / 1e-6           },
+            { n: "Cubic foot",      s: "ft³",    toBase: v => v * 0.028316847,     fromBase: v => v / 0.028316847    },
+            { n: "Cubic inch",      s: "in³",    toBase: v => v * 1.6387064e-5,    fromBase: v => v / 1.6387064e-5   },
+            { n: "US Gallon",       s: "gal",    toBase: v => v * 3.785411784e-3,  fromBase: v => v / 3.785411784e-3 },
+            { n: "US Quart",        s: "qt",     toBase: v => v * 9.46352946e-4,   fromBase: v => v / 9.46352946e-4  },
+            { n: "US Fluid Ounce",  s: "fl oz",  toBase: v => v * 2.95735296e-5,   fromBase: v => v / 2.95735296e-5  },
+            { n: "Imperial Gallon", s: "imp gal",toBase: v => v * 4.54609e-3,      fromBase: v => v / 4.54609e-3     },
+        ]
+    },
+    "Angle": {
+        icon: "📐", base: "radian (rad)",
+        units: [
+            { n: "Radian",      s: "rad",  toBase: v => v,                          fromBase: v => v                         },
+            { n: "Degree",      s: "°",    toBase: v => v * Math.PI / 180,          fromBase: v => v * 180 / Math.PI         },
+            { n: "Revolution",  s: "rev",  toBase: v => v * 2 * Math.PI,            fromBase: v => v / (2 * Math.PI)         },
+            { n: "Gradian",     s: "grad", toBase: v => v * Math.PI / 200,          fromBase: v => v * 200 / Math.PI         },
+            { n: "Milliradian", s: "mrad", toBase: v => v * 0.001,                  fromBase: v => v / 0.001                 },
+            { n: "Arcminute",   s: "′",    toBase: v => v * Math.PI / 10800,        fromBase: v => v * 10800 / Math.PI       },
+            { n: "Arcsecond",   s: "″",    toBase: v => v * Math.PI / 648000,       fromBase: v => v * 648000 / Math.PI      },
+        ]
+    },
+    "Frequency": {
+        icon: "〰️", base: "hertz (Hz)",
+        units: [
+            { n: "Hertz",                  s: "Hz",    toBase: v => v,                  fromBase: v => v                 },
+            { n: "Kilohertz",              s: "kHz",   toBase: v => v * 1e3,            fromBase: v => v / 1e3           },
+            { n: "Megahertz",              s: "MHz",   toBase: v => v * 1e6,            fromBase: v => v / 1e6           },
+            { n: "Gigahertz",              s: "GHz",   toBase: v => v * 1e9,            fromBase: v => v / 1e9           },
+            { n: "Revolutions per minute", s: "rpm",   toBase: v => v / 60,             fromBase: v => v * 60            },
+            { n: "Radians per second",     s: "rad/s", toBase: v => v / (2 * Math.PI),  fromBase: v => v * 2 * Math.PI   },
+        ]
+    },
+    "Electric Charge": {
+        icon: "⚡", base: "coulomb (C)",
+        units: [
+            { n: "Coulomb",          s: "C",          toBase: v => v,                    fromBase: v => v                   },
+            { n: "Millicoulomb",     s: "mC",         toBase: v => v * 1e-3,             fromBase: v => v / 1e-3            },
+            { n: "Microcoulomb",     s: "μC",         toBase: v => v * 1e-6,             fromBase: v => v / 1e-6            },
+            { n: "Nanocoulomb",      s: "nC",         toBase: v => v * 1e-9,             fromBase: v => v / 1e-9            },
+            { n: "Picocoulomb",      s: "pC",         toBase: v => v * 1e-12,            fromBase: v => v / 1e-12           },
+            { n: "Elementary Charge",s: "e",          toBase: v => v * 1.602176634e-19,  fromBase: v => v / 1.602176634e-19 },
+            { n: "Ampere-hour",      s: "Ah",         toBase: v => v * 3600,             fromBase: v => v / 3600            },
+            { n: "Milliampere-hour", s: "mAh",        toBase: v => v * 3.6,              fromBase: v => v / 3.6             },
+            { n: "Faraday",          s: "F (chem.)",  toBase: v => v * 96485.33212,      fromBase: v => v / 96485.33212     },
+        ]
+    },
+    "Magnetic Field": {
+        icon: "🧲", base: "tesla (T)",
+        units: [
+            { n: "Tesla",       s: "T",   toBase: v => v,       fromBase: v => v      },
+            { n: "Millitesla",  s: "mT",  toBase: v => v * 1e-3,fromBase: v => v / 1e-3},
+            { n: "Microtesla",  s: "μT",  toBase: v => v * 1e-6,fromBase: v => v / 1e-6},
+            { n: "Nanotesla",   s: "nT",  toBase: v => v * 1e-9,fromBase: v => v / 1e-9},
+            { n: "Gauss",       s: "G",   toBase: v => v * 1e-4,fromBase: v => v / 1e-4},
+            { n: "Milligauss",  s: "mG",  toBase: v => v * 1e-7,fromBase: v => v / 1e-7},
+        ]
+    },
+};
+
+/* ═══════════════════════════════════════════════════
+   State
+   ═══════════════════════════════════════════════════ */
+let currentCat = "Length";
+
+/* ═══════════════════════════════════════════════════
+   Number formatting
+   ═══════════════════════════════════════════════════ */
+function fmt(n) {
+    if (n === null || n === undefined || !isFinite(n) || isNaN(n)) return "—";
+    if (n === 0) return "0";
+    const abs = Math.abs(n);
+    if (abs >= 1e-4 && abs < 1e9) {
+        // up to 8 significant figures, strip trailing zeros
+        return parseFloat(n.toPrecision(8)).toString();
+    }
+    return n.toExponential(5);
+}
+
+/* ═══════════════════════════════════════════════════
+   Build category buttons
+   ═══════════════════════════════════════════════════ */
+function buildCategoryButtons() {
+    const container = document.getElementById("catBtns");
+    container.innerHTML = "";
+    for (const cat of Object.keys(CATEGORIES)) {
+        const d = CATEGORIES[cat];
+        const btn = document.createElement("button");
+        btn.className = "cat-btn" + (cat === currentCat ? " active" : "");
+        btn.textContent = d.icon + " " + cat;
+        btn.addEventListener("click", () => selectCategory(cat));
+        container.appendChild(btn);
+    }
+}
+
+function selectCategory(cat) {
+    currentCat = cat;
+    buildCategoryButtons();
+    populateSelects();
+    convert();
+}
+
+/* ═══════════════════════════════════════════════════
+   Populate unit dropdowns
+   ═══════════════════════════════════════════════════ */
+function populateSelects() {
+    const d = CATEGORIES[currentCat];
+    document.getElementById("catTitle").textContent = d.icon + " " + currentCat;
+
+    const fromSel = document.getElementById("fromUnit");
+    const toSel   = document.getElementById("toUnit");
+    fromSel.innerHTML = "";
+    toSel.innerHTML   = "";
+
+    d.units.forEach((u, i) => {
+        fromSel.appendChild(new Option(`${u.n}  (${u.s})`, i));
+        toSel  .appendChild(new Option(`${u.n}  (${u.s})`, i));
+    });
+
+    fromSel.value = 0;
+    toSel.value   = Math.min(1, d.units.length - 1);
+}
+
+/* ═══════════════════════════════════════════════════
+   Convert
+   ═══════════════════════════════════════════════════ */
+function convert() {
+    const raw      = document.getElementById("inputVal").value;
+    const inputVal = parseFloat(raw);
+    const fromIdx  = parseInt(document.getElementById("fromUnit").value);
+    const toIdx    = parseInt(document.getElementById("toUnit").value);
+    const units    = CATEGORIES[currentCat].units;
+    const fromUnit = units[fromIdx];
+    const toUnit   = units[toIdx];
+
+    if (raw === "" || isNaN(inputVal)) {
+        document.getElementById("resultBox").textContent  = "—";
+        document.getElementById("formulaLine").innerHTML  = "Enter a numeric value above.";
+        buildRefTable(null, fromIdx);
+        return;
+    }
+
+    const baseVal = fromUnit.toBase(inputVal);
+    const result  = toUnit.fromBase(baseVal);
+
+    document.getElementById("resultBox").textContent =
+        fmt(result) + " " + toUnit.s;
+
+    const note = CATEGORIES[currentCat].note
+        ? `<br><em style="font-size:0.82rem;opacity:0.8">⚠️ ${CATEGORIES[currentCat].note}</em>`
+        : "";
+    document.getElementById("formulaLine").innerHTML =
+        `<strong>${fmt(inputVal)} ${fromUnit.s}</strong> = <strong>${fmt(result)} ${toUnit.s}</strong>`
+        + `&emsp;|&emsp;SI base (${CATEGORIES[currentCat].base}): <strong>${fmt(baseVal)}</strong>`
+        + note;
+
+    buildRefTable(inputVal, fromIdx);
+}
+
+/* ═══════════════════════════════════════════════════
+   Reference table
+   ═══════════════════════════════════════════════════ */
+function buildRefTable(inputVal, hlIdx) {
+    const units = CATEGORIES[currentCat].units;
+    const tbody = document.getElementById("refBody");
+    tbody.innerHTML = "";
+
+    const fromUnit = units[hlIdx];
+
+    units.forEach((u, i) => {
+        const tr = document.createElement("tr");
+        if (i === hlIdx) tr.className = "hl";
+
+        let valStr = "—";
+        if (inputVal !== null && !isNaN(inputVal)) {
+            const base      = fromUnit.toBase(inputVal);
+            const converted = u.fromBase(base);
+            valStr = fmt(converted);
+        }
+
+        tr.innerHTML =
+            `<td>${u.n}</td>`
+          + `<td><span class="sym">${u.s}</span></td>`
+          + `<td class="val">${valStr}</td>`;
+        tbody.appendChild(tr);
+    });
+}
+
+/* ═══════════════════════════════════════════════════
+   Event wiring
+   ═══════════════════════════════════════════════════ */
+document.getElementById("swapBtn").addEventListener("click", () => {
+    const f = document.getElementById("fromUnit");
+    const t = document.getElementById("toUnit");
+    [f.value, t.value] = [t.value, f.value];
+    convert();
+});
+
+document.getElementById("inputVal") .addEventListener("input",  convert);
+document.getElementById("fromUnit") .addEventListener("change", convert);
+document.getElementById("toUnit")   .addEventListener("change", convert);
+
+/* ═══════════════════════════════════════════════════
+   Init
+   ═══════════════════════════════════════════════════ */
+buildCategoryButtons();
+populateSelects();
+convert();
+</script>
+</body>
+</html>
